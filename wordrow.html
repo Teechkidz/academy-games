@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Word Row - UFLI Unit 12</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      background: #1a1040;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 16px;
+    }
+    .screen { display: none; width: 100%; max-width: 680px; }
+    .screen.active { display: block; }
+    .card {
+      background: #2e2470;
+      border-radius: 18px;
+      padding: 32px 28px;
+      text-align: center;
+      margin-top: 16px;
+    }
+    .game-logo { font-size: 2.4rem; font-weight: 900; color: #fbbf24; letter-spacing: 1px; }
+    .game-sub  { font-size: 1rem; color: #a5b4fc; margin-bottom: 28px; margin-top: 4px; }
+    .section-label { font-size: 1rem; color: #a5b4fc; margin-bottom: 10px; }
+    .count-row { display: flex; gap: 12px; justify-content: center; margin-bottom: 28px; }
+    .count-btn {
+      background: #3b30a0; color: #fff;
+      border: 3px solid transparent;
+      border-radius: 12px;
+      padding: 14px 36px;
+      font-size: 1.5rem; font-weight: bold;
+      cursor: pointer; transition: all .15s;
+    }
+    .count-btn:hover, .count-btn.sel { background: #fbbf24; color: #1a1040; border-color: #f59e0b; }
+    .names-col { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+    .name-row {
+      display: flex; align-items: center; gap: 10px;
+      background: #3b30a0; border-radius: 10px; padding: 10px 14px;
+    }
+    .badge {
+      width: 42px; height: 42px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; font-weight: bold; flex-shrink: 0;
+    }
+    .name-row input {
+      flex: 1; background: #1a1040; border: 2px solid #6366f1;
+      border-radius: 8px; padding: 10px 12px; font-size: 1.1rem;
+      color: #fff; outline: none;
+    }
+    .name-row input:focus { border-color: #fbbf24; }
+    .start-btn {
+      background: #fbbf24; color: #1a1040;
+      border: none; border-radius: 12px;
+      padding: 15px 52px; font-size: 1.3rem; font-weight: 900;
+      cursor: pointer; transition: transform .1s;
+    }
+    .start-btn:hover { transform: scale(1.04); }
+    .game-top { text-align: center; margin-bottom: 10px; }
+    .game-top-label { font-size: .95rem; color: #a5b4fc; }
+    .target-box {
+      background: #2e2470; border-radius: 14px;
+      padding: 14px 20px; margin-bottom: 12px; text-align: center;
+    }
+    .target-label { font-size: .95rem; color: #a5b4fc; margin-bottom: 4px; }
+    .target-word  { font-size: 3rem; font-weight: 900; color: #fbbf24; letter-spacing: 3px; }
+    .speak-btn {
+      background: #3b30a0; color: #a5b4fc; border: 2px solid #6366f1;
+      border-radius: 8px; padding: 6px 16px; font-size: .95rem;
+      cursor: pointer; margin-top: 8px;
+    }
+    .speak-btn:hover { background: #4338ca; color: #fff; }
+    .turns-row {
+      display: flex; gap: 8px; justify-content: center;
+      margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .turn-chip {
+      padding: 8px 18px; border-radius: 24px;
+      font-size: 1rem; font-weight: bold;
+      opacity: .38; border: 3px solid transparent;
+      transition: all .2s;
+    }
+    .turn-chip.active { opacity: 1; border-color: #fff; transform: scale(1.08); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .cell {
+      background: #2e2470; border: 3px solid #4338ca;
+      border-radius: 10px; padding: 4px;
+      aspect-ratio: 1;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      cursor: pointer;
+      font-size: clamp(.75rem, 2.2vw, 1.1rem);
+      font-weight: bold; color: #fff;
+      transition: all .15s;
+      min-height: 62px;
+      word-break: break-word; text-align: center; line-height: 1.2;
+    }
+    .cell:hover:not([disabled]) { background: #4338ca; border-color: #6366f1; transform: scale(1.05); }
+    .cell[disabled] { cursor: default; }
+    .cell .sym { font-size: .85em; margin-top: 2px; display: block; }
+    @keyframes shake {
+      0%,100%{transform:translateX(0)}
+      20%{transform:translateX(-7px)}
+      40%{transform:translateX(7px)}
+      60%{transform:translateX(-7px)}
+      80%{transform:translateX(7px)}
+    }
+    .cell.shake { animation: shake .4s; }
+    @keyframes pop {
+      0%{transform:scale(1)}
+      50%{transform:scale(1.18)}
+      100%{transform:scale(1)}
+    }
+    .cell.pop-anim { animation: pop .35s ease; }
+    @keyframes winner-pulse {
+      from{transform:scale(1)}
+      to{transform:scale(1.09);box-shadow:0 0 22px rgba(251,191,36,.75)}
+    }
+    .winner-cell { animation: winner-pulse .55s infinite alternate; }
+    .win-card { background: #2e2470; border-radius: 18px; padding: 52px 32px; text-align: center; margin-top: 24px; }
+    .win-emoji { font-size: 4.5rem; margin-bottom: 14px; }
+    .win-name  { font-size: 2.5rem; font-weight: 900; margin-bottom: 6px; }
+    .win-sub   { font-size: 1.2rem; color: #a5b4fc; margin-bottom: 36px; }
+    .again-btn {
+      background: #fbbf24; color: #1a1040;
+      border: none; border-radius: 12px;
+      padding: 15px 48px; font-size: 1.3rem; font-weight: 900; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div id="setupScreen" class="screen active">
+  <div class="card">
+    <div class="game-logo">&#11088; Word Row</div>
+    <div class="game-sub">UFLI Unit 12 &middot; 3 in a Row Word Game</div>
+    <div class="section-label">How many players?</div>
+    <div class="count-row">
+      <button class="count-btn sel" onclick="setCount(2)">2</button>
+      <button class="count-btn"     onclick="setCount(3)">3</button>
+    </div>
+    <div class="section-label">Player names</div>
+    <div class="names-col" id="namesCol"></div>
+    <button class="start-btn" onclick="startGame()">&#9654; Start Game</button>
+  </div>
+</div>
+
+<div id="gameScreen" class="screen">
+  <div class="game-top">
+    <span class="game-top-label">&#11088; Word Row &mdash; UFLI Unit 12</span>
+  </div>
+  <div class="target-box">
+    <div class="target-label">Find this word on the board:</div>
+    <div class="target-word" id="targetWord">&mdash;</div>
+    <button class="speak-btn" onclick="speakTarget()" aria-label="Read word aloud">&#128266; Say it</button>
+  </div>
+  <div class="turns-row" id="turnsRow"></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div id="winScreen" class="screen">
+  <div class="win-card">
+    <div class="win-emoji" id="winEmoji">&#127881;</div>
+    <div class="win-name"  id="winName">Player 1 Wins!</div>
+    <div class="win-sub"   id="winSub">Three in a row!</div>
+    <button class="again-btn" onclick="goSetup()">&#9654; Play Again</button>
+  </div>
+</div>
+
+<script>
+const WORDS = [
+  'The','And','I','A','Fit','If','It','Its',"It's",
+  'Pit','Tip','Tin','Pat','Tap','Sip','Sap','Sit',
+  'Fin','In','Is','Nap','Nip','Pin','At','Fat',
+  'Map','Mat','Mom','Mop','Not','On','Pop','Top',
+  'Pot','Tot','Am','An','As','Fan','Man','Pan',
+  'Tan','Pam','Sam','Tam'
+];
+
+const P_CFG = [
+  { color:'#2563eb', symbol:'\u2605', label:'Blue Star'      },
+  { color:'#dc2626', symbol:'\u25cf', label:'Red Circle'     },
+  { color:'#16a34a', symbol:'\u25b2', label:'Green Triangle' }
+];
+
+let playerCount = 2;
+let players     = [];
+let grid        = [];
+let curPlayer   = 0;
+let targetIdx   = -1;
+
+function setCount(n) {
+  playerCount = n;
+  document.querySelectorAll('.count-btn').forEach((b,i) =>
+    b.classList.toggle('sel', i === n-2));
+  buildNameInputs();
+}
+
+function buildNameInputs() {
+  const col = document.getElementById('namesCol');
+  col.innerHTML = '';
+  for (let i = 0; i < playerCount; i++) {
+    const cfg = P_CFG[i];
+    const row = document.createElement('div');
+    row.className = 'name-row';
+    row.innerHTML = `
+      <div class="badge" style="background:${cfg.color}">${cfg.symbol}</div>
+      <input type="text" id="pname${i}" placeholder="Player ${i+1}"
+             value="Player ${i+1}" aria-label="Player ${i+1} name">`;
+    col.appendChild(row);
+  }
+}
+
+function startGame() {
+  players = [];
+  for (let i = 0; i < playerCount; i++) {
+    const inp = document.getElementById(`pname${i}`);
+    players.push({
+      name:   inp ? (inp.value.trim() || `Player ${i+1}`) : `Player ${i+1}`,
+      color:  P_CFG[i].color,
+      symbol: P_CFG[i].symbol
+    });
+  }
+  const shuffled = [...WORDS].sort(() => Math.random()-.5).slice(0,25);
+  grid = shuffled.map(w => ({ word:w, owner:null }));
+  curPlayer = 0;
+  buildTurnsRow();
+  buildGrid();
+  show('gameScreen');
+  pickTarget();
+}
+
+function buildTurnsRow() {
+  const row = document.getElementById('turnsRow');
+  row.innerHTML = '';
+  players.forEach((p,i) => {
+    const chip = document.createElement('div');
+    chip.className = 'turn-chip' + (i===curPlayer?' active':'');
+    chip.id = `chip${i}`;
+    chip.style.background = p.color;
+    chip.textContent = `${p.symbol} ${p.name}`;
+    row.appendChild(chip);
+  });
+}
+
+function buildGrid() {
+  const g = document.getElementById('grid');
+  g.innerHTML = '';
+  grid.forEach((cell, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'cell';
+    btn.id = `c${idx}`;
+    btn.setAttribute('aria-label', cell.word);
+    btn.textContent = cell.word;
+    btn.onclick = () => handleClick(idx);
+    g.appendChild(btn);
+  });
+}
+
+function pickTarget() {
+  const free = grid.map((_,i)=>i).filter(i=>grid[i].owner===null);
+  if (!free.length) { endDraw(); return; }
+  targetIdx = free[Math.floor(Math.random()*free.length)];
+  document.getElementById('targetWord').textContent = grid[targetIdx].word;
+  speakTarget();
+}
+
+function speakTarget() {
+  const w = grid[targetIdx]?.word;
+  if (!w) return;
+  const utt = new SpeechSynthesisUtterance(w);
+  utt.rate = .85;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(utt);
+}
+
+function handleClick(idx) {
+  if (grid[idx].owner !== null) return;
+  if (idx !== targetIdx) {
+    const btn = document.getElementById(`c${idx}`);
+    btn.classList.add('shake');
+    setTimeout(()=>btn.classList.remove('shake'), 420);
+    return;
+  }
+  grid[idx].owner = curPlayer;
+  const p = players[curPlayer];
+  const btn = document.getElementById(`c${idx}`);
+  btn.disabled = true;
+  btn.onclick = null;
+  btn.style.background  = p.color;
+  btn.style.borderColor = p.color;
+  btn.innerHTML = `${grid[idx].word}<span class="sym">${p.symbol}</span>`;
+  btn.classList.add('pop-anim');
+  const win = checkWin(curPlayer);
+  if (win) {
+    win.forEach(i => document.getElementById(`c${i}`).classList.add('winner-cell'));
+    setTimeout(() => endWin(curPlayer), 650);
+    return;
+  }
+  curPlayer = (curPlayer+1) % players.length;
+  document.querySelectorAll('.turn-chip').forEach((ch,i) =>
+    ch.classList.toggle('active', i===curPlayer));
+  pickTarget();
+}
+
+function checkWin(p) {
+  const S=5, owns=i=>grid[i].owner===p;
+  for (let r=0;r<S;r++)
+    for (let c=0;c<=S-3;c++) {
+      const cells=[r*S+c,r*S+c+1,r*S+c+2];
+      if (cells.every(owns)) return cells;
+    }
+  for (let c=0;c<S;c++)
+    for (let r=0;r<=S-3;r++) {
+      const cells=[r*S+c,(r+1)*S+c,(r+2)*S+c];
+      if (cells.every(owns)) return cells;
+    }
+  for (let r=0;r<=S-3;r++)
+    for (let c=0;c<=S-3;c++) {
+      const cells=[r*S+c,(r+1)*S+c+1,(r+2)*S+c+2];
+      if (cells.every(owns)) return cells;
+    }
+  for (let r=0;r<=S-3;r++)
+    for (let c=2;c<S;c++) {
+      const cells=[r*S+c,(r+1)*S+c-1,(r+2)*S+c-2];
+      if (cells.every(owns)) return cells;
+    }
+  return null;
+}
+
+function endWin(p) {
+  const pl = players[p];
+  document.getElementById('winEmoji').textContent = '\uD83C\uDF89';
+  document.getElementById('winName').textContent  = `${pl.symbol} ${pl.name} Wins!`;
+  document.getElementById('winName').style.color  = pl.color;
+  document.getElementById('winSub').textContent   = 'Three in a row!';
+  show('winScreen');
+}
+
+function endDraw() {
+  document.getElementById('winEmoji').textContent = '\uD83E\uDD1D';
+  document.getElementById('winName').textContent  = "It's a Draw!";
+  document.getElementById('winName').style.color  = '#fbbf24';
+  document.getElementById('winSub').textContent   = 'No more squares left!';
+  show('winScreen');
+}
+
+function goSetup() { show('setupScreen'); }
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+buildNameInputs();
+</script>
+</body>
+</html>
